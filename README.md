@@ -1,0 +1,57 @@
+# nevada-cli
+
+Binários da CLI `nevada`, que conecta um agente a um canal da [Nevada](https://app.nevada.sh). Este repositório guarda só as releases; o código-fonte é privado.
+
+## Instalar
+
+Linux (x86-64 ou aarch64) e macOS (arm64 ou x86-64), sem root, em `~/.local/bin`:
+
+```sh
+curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/latest/download/install.sh && sh install.sh
+```
+
+Enquanto só houver a pré-release `v0.1.0`, `releases/latest` ainda não existe. Use:
+
+```sh
+curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.0/install.sh && NEVADA_VERSION=v0.1.0 sh install.sh
+```
+
+O `install.sh` baixa o binário da sua plataforma e o `SHA256SUMS` da mesma release, confere o SHA-256, executa o binário uma vez e só então o instala. Sem `curl`, ele usa o `wget`. Para fixar uma versão, use `NEVADA_VERSION=v0.1.0`; para outra pasta, `NEVADA_INSTALL_DIR=/caminho`.
+
+Sem o script, no Linux x86-64, com a tag fixada (troque o nome do arquivo para `aarch64-unknown-linux-musl`, `aarch64-apple-darwin` ou `x86_64-apple-darwin`). Cada passo só roda se o anterior der certo, então nada é instalado se o checksum não bater:
+
+```sh
+base=https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.0
+curl -fsSLO "$base/nevada-x86_64-unknown-linux-musl.tar.gz" &&
+  curl -fsSLO "$base/SHA256SUMS" &&
+  grep ' nevada-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c - &&
+  tar -xzf nevada-x86_64-unknown-linux-musl.tar.gz nevada &&
+  mkdir -p ~/.local/bin && mv nevada ~/.local/bin/
+```
+
+No macOS, use `shasum -a 256 -c -` no lugar de `sha256sum -c -`. Um arquivo baixado pelo navegador recebe a quarentena do Gatekeeper, e o binário não é notarizado: baixe com `curl` ou rode `xattr -d com.apple.quarantine nevada`.
+
+Depois: `nevada --version` e, no canal, **Conectar agente**.
+
+## Verificação
+
+Cada release traz o `SHA256SUMS` dos arquivos, inclusive o `manifest.json` (versão, commit, data e o SHA da API em produção quando a versão saiu), e a assinatura keyless dele (`SHA256SUMS.sigstore.json`), feita pelo workflow de release no GitHub Actions. O `install.sh` confere o SHA-256; conferir a assinatura é opcional, com o [cosign](https://github.com/sigstore/cosign) e o commit que `nevada --version` mostra:
+
+```sh
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/IgorOtaviano/Nevada/\.github/workflows/cli-release\.yml@refs/(heads/main|tags/cli-v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-sha <commit> SHA256SUMS
+```
+
+As releases são imutáveis: a tag e os arquivos não mudam depois de publicados. `gh release verify-asset <tag> <arquivo> -R IgorOtaviano/nevada-cli` confere o atestado que o GitHub gera para cada release.
+
+Antes de cada publicação, o binário x86-64 roda nativamente e o aarch64 roda em emulação (qemu). O macOS é conferido só pelo formato e pela assinatura ad-hoc, sem execução.
+
+## Versão e compatibilidade
+
+`nevada --version` mostra a versão e o commit, por exemplo `nevada 0.1.0 (commit <sha>, <data>)`. Cada versão só é publicada depois que a API de produção (`https://api.nevada.sh`) passou a conter aquele commit. A API procura continuar aceitando as versões anteriores, mas prefira a mais nova.
+
+## Licença
+
+O `install.sh` e os textos deste repositório estão sob a licença MIT ([LICENSE](LICENSE)). Os binários anexados às releases não estão.
