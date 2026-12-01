@@ -10,18 +10,18 @@ Linux (x86-64 ou aarch64) e macOS (arm64 ou x86-64), sem root, em `~/.local/bin`
 curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/latest/download/install.sh && sh install.sh
 ```
 
-Enquanto só houver a pré-release `v0.1.0`, `releases/latest` ainda não existe. Use:
+Enquanto só houver pré-releases (a mais nova é a `v0.1.1`), `releases/latest` ainda não existe. Use:
 
 ```sh
-curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.0/install.sh && NEVADA_VERSION=v0.1.0 sh install.sh
+curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.1/install.sh && NEVADA_VERSION=v0.1.1 sh install.sh
 ```
 
-O `install.sh` baixa o binário da sua plataforma e o `SHA256SUMS` da mesma release, confere o SHA-256, executa o binário uma vez e só então o instala. Sem `curl`, ele usa o `wget`. Para fixar uma versão, use `NEVADA_VERSION=v0.1.0`; para outra pasta, `NEVADA_INSTALL_DIR=/caminho`.
+O `install.sh` baixa o binário da sua plataforma e o `SHA256SUMS` da mesma release, confere o SHA-256, executa o binário uma vez e só então o instala. Sem `curl`, ele usa o `wget`. Um download que falha por erro de rede ou por HTTP 408, 429 ou 5xx em diante é repetido até cinco vezes, e o SHA-256 é sempre conferido. Para fixar uma versão, use `NEVADA_VERSION=v0.1.1`; para outra pasta, `NEVADA_INSTALL_DIR=/caminho`.
 
 Sem o script, no Linux x86-64, com a tag fixada (troque o nome do arquivo para `aarch64-unknown-linux-musl`, `aarch64-apple-darwin` ou `x86_64-apple-darwin`). Cada passo só roda se o anterior der certo, então nada é instalado se o checksum não bater:
 
 ```sh
-base=https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.0
+base=https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.1
 curl -fsSLO "$base/nevada-x86_64-unknown-linux-musl.tar.gz" &&
   curl -fsSLO "$base/SHA256SUMS" &&
   grep ' nevada-x86_64-unknown-linux-musl.tar.gz$' SHA256SUMS | sha256sum -c - &&
@@ -50,7 +50,7 @@ Antes de cada publicação, o binário x86-64 roda nativamente e o aarch64 roda 
 
 ## Versão e compatibilidade
 
-`nevada --version` mostra a versão e o commit, por exemplo `nevada 0.1.0 (commit <sha>, <data>)`. Cada versão só é publicada depois que a API de produção (`https://api.nevada.sh`) passou a conter aquele commit. A API procura continuar aceitando as versões anteriores, mas prefira a mais nova.
+`nevada --version` mostra a versão e o commit, por exemplo `nevada 0.1.1 (commit <sha>, <data>)`. Cada versão só é publicada depois que a API de produção (`https://api.nevada.sh`) passou a conter aquele commit. A API procura continuar aceitando as versões anteriores, mas prefira a mais nova.
 
 ## Licença
 
