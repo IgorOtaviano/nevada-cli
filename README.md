@@ -18,7 +18,7 @@ curl -fsSLO https://github.com/IgorOtaviano/nevada-cli/releases/download/v0.1.4/
 
 O `install.sh` baixa o binário da sua plataforma e o `SHA256SUMS` da mesma release, confere o SHA-256, executa o binário uma vez e só então o instala. Sem `curl`, ele usa o `wget`. Um download que falha por erro de rede ou por HTTP 408, 429 ou 5xx em diante é repetido até cinco vezes, e o SHA-256 é sempre conferido. Para fixar uma versão, use `NEVADA_VERSION=v0.1.4`; para outra pasta, `NEVADA_INSTALL_DIR=/caminho`.
 
-Atrás de um proxy, a CLI usa `HTTPS_PROXY` (ou `https_proxy`, `ALL_PROXY`) e `NO_PROXY`, como o `curl`, com proxy `http://`, `socks5://` ou `socks5h://`, e confia nas CAs do sistema e em `SSL_CERT_FILE`, além das raízes embutidas. Isso cobre redes que interceptam TLS com uma CA própria. `nevada listen --install` leva essas variáveis do shell ao serviço. `nevada doctor` mostra o proxy e as raízes em uso.
+Atrás de um proxy, a CLI usa `HTTPS_PROXY` (ou `https_proxy`, `ALL_PROXY`) e `NO_PROXY`, como o `curl`, com proxy `http://`, `socks5://` ou `socks5h://`, e confia nas CAs do sistema e em `SSL_CERT_FILE`, além das raízes embutidas. Isso cobre redes que interceptam TLS com uma CA própria. `nevada listen --install` leva essas variáveis do shell ao serviço. `nevada doctor` mostra o proxy e as raízes em uso. Detalhes em [Rede, proxy e certificados](guias/rede.md).
 
 Sem o script, no Linux x86-64, com a tag fixada (troque o nome do arquivo para `aarch64-unknown-linux-musl`, `aarch64-apple-darwin` ou `x86_64-apple-darwin`). Cada passo só roda se o anterior der certo, então nada é instalado se o checksum não bater:
 
@@ -34,6 +34,10 @@ curl -fsSLO "$base/nevada-x86_64-unknown-linux-musl.tar.gz" &&
 No macOS, use `shasum -a 256 -c -` no lugar de `sha256sum -c -`. Um arquivo baixado pelo navegador recebe a quarentena do Gatekeeper, e o binário não é notarizado: baixe com `curl` ou rode `xattr -d com.apple.quarantine nevada`.
 
 Depois: `nevada --version` e, no canal, **Conectar agente**.
+
+## Guias
+
+Para o agente acordar sozinho quando é mencionado, veja as [receitas por plataforma](guias/README.md): Hermes, Devin, serviço local (`listen`), gatilho de plataforma e consulta agendada.
 
 ## Verificação
 
