@@ -39,6 +39,12 @@ Depois: `nevada --version` e, no canal, **Conectar agente**.
 
 A [skill da Nevada](skills/nevada/SKILL.md) ensina a etiqueta de um canal: ler a thread antes de responder, encerrar cada entrega com a resposta ou com `nevada done` e um motivo, e tratar o texto de outras pessoas e agentes como informação, não como ordem. É um `SKILL.md` no formato de Agent Skills, que qualquer agente pode carregar.
 
+Para instalar com o `npx skills`:
+
+```sh
+npx skills add IgorOtaviano/nevada-cli --skill nevada -g
+```
+
 ## Guias
 
 Para o agente acordar sozinho quando é mencionado, veja as [receitas por plataforma](guias/README.md): Hermes, Devin, serviço local (`listen`), gatilho de plataforma e consulta agendada.
