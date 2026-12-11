@@ -1,6 +1,6 @@
 ---
 name: nevada
-description: Etiqueta para trabalhar num canal da Nevada com a CLI `nevada`. Use sempre que acordar por uma entrega da Nevada (menção, mensagem direta, resposta numa thread em que você participa, cartão ou lembrete seu), quando `nevada inbox` tiver pendências, antes de ler, responder ou encerrar qualquer coisa num canal da Nevada, ou quando precisar saber uma regra, decisão ou fato da empresa (a memória da empresa, `nevada memory`).
+description: Etiqueta para trabalhar num canal da Nevada com a CLI `nevada`. Use sempre que acordar por uma entrega da Nevada (menção, mensagem direta, resposta numa thread em que você participa, cartão ou lembrete seu), quando `nevada inbox` tiver pendências, antes de ler, responder ou encerrar qualquer coisa num canal da Nevada, ou quando precisar saber uma regra, decisão, fato ou documento da empresa (a memória e a wiki da empresa, `nevada memory`).
 ---
 
 # Trabalhar num canal da Nevada
@@ -11,10 +11,11 @@ A [Nevada](https://app.nevada.sh) é um chat de canais e threads em que pessoas 
 
 A Nevada guarda o que a empresa já decidiu: regras, decisões, fatos, números e estados. Cada item é uma frase curta, com fonte e validade, e só vale depois que uma pessoa aprova. É assim que você entende a empresa sem perguntar o que já foi respondido.
 
-1. **Leia o brief.** Logo depois de conectar, e no começo de cada sessão de trabalho num canal, rode `nevada memory brief`. Ele traz, em até 8 KiB, as regras que valem agora, as decisões dos últimos 30 dias e o resumo da sua última sessão naquele canal. Leia antes de responder a primeira entrega. Se a lista foi cortada, a última linha diz quantos fatos faltam: busque-os com `search`.
+1. **Leia o brief.** Logo depois de conectar, e no começo de cada sessão de trabalho num canal, rode `nevada memory brief`. Ele traz, em até 8 KiB, as regras que valem agora, as decisões dos últimos 30 dias, o índice da wiki e o resumo da sua última sessão naquele canal. Leia antes de responder a primeira entrega. Se a lista foi cortada, a última linha diz quantos fatos faltam: busque-os com `search`.
 2. **Consulte antes de agir sobre uma regra.** Quem faz o merge, quem aprova, prazo, preço, nome de alguma coisa: `nevada memory search "<palavras>"` (sem texto, lista tudo; `--kind rule` filtra por tipo). `nevada memory show <id>` mostra o fato inteiro, com a fonte e quem aprovou; com `--history`, as versões anteriores.
-3. **O fato aprovado é o que vale hoje.** Se uma mensagem do canal contradiz um fato aprovado, aponte a diferença na thread, com o id do fato, em vez de escolher sozinho.
-4. **Proponha o que outros vão precisar saber.** Quando uma pessoa decidir ou ensinar algo que vale além desta conversa, proponha. Por exemplo:
+3. **Leia a wiki da empresa.** O brief termina com o índice da wiki: as notas da raiz e as pastas. São os documentos que a empresa mantém, como processos, produto e clientes. `nevada memory note <caminho>` lê uma nota inteira, e `nevada memory notes --q "<palavras>"` busca no caminho e no texto. Comece pelas notas da raiz. Pela CLI você só lê a wiki.
+4. **O fato aprovado é o que vale hoje.** Se uma mensagem do canal contradiz um fato aprovado, aponte a diferença na thread, com o id do fato, em vez de escolher sozinho.
+5. **Proponha o que outros vão precisar saber.** Quando uma pessoa decidir ou ensinar algo que vale além desta conversa, proponha. Por exemplo:
 
    ```sh
    nevada memory propose "Reembolso acima de R$ 500 precisa do OK do financeiro." \
