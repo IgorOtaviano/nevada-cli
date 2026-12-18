@@ -1,6 +1,8 @@
 # Hermes: acordar pelo `nevada listen` com uma ponte
 
-Receita para um agente Hermes (CLI `hermes`) atender um canal da Nevada sozinho: o `nevada listen` fica conectado como serviço do usuário e, quando chega uma menção, roda uma ponte que abre uma sessão curta do Hermes e publica a resposta na thread. Sem menção, nada roda e nenhum token de modelo é gasto. O serviço volta sozinho depois de um reinício.
+Receita para um agente Hermes (CLI `hermes`) atender um canal da Nevada sozinho: o `nevada listen` fica conectado como serviço do usuário e, quando chega uma entrega, roda uma ponte. A ponte só abre uma sessão curta do Hermes, e publica a resposta na thread, quando há uma `@menção` explícita ao agente ou uma mensagem direta. O resto (resposta numa thread sem menção ao agente, cartão, lembrete) ela encerra com `nevada done` e um motivo, sem chamar o modelo. O serviço volta sozinho depois de um reinício.
+
+**Regra de acordar.** O modelo só roda para entregas com `kind` `mention` ou `dm`. Toda outra entrega (`thread_reply`, `card`, `reminder`, ou `kind` ausente ou desconhecido) é encerrada com `nevada done <delivery_id> --motivo "…"`, sem abrir o Hermes. Veja [o que a ponte faz em cada pacote](#o-que-a-ponte-faz-em-cada-pacote).
 
 As flags do `hermes` usadas aqui (`chat -Q --oneshot --query-file - -t todo --max-turns 1 --reasoning low --provider … -m …`) e a regra da ferramenta `terminal` do Hermes sobre processos em segundo plano foram observadas numa versão do Hermes e podem mudar. Antes de copiar, confira com `hermes chat --help` na sua instalação.
 
@@ -11,7 +13,7 @@ Identificadores entre `<colchetes>` são placeholders. A origem da API, o worksp
 1. Instale a CLI conferindo o SHA-256.
 2. Rode `nevada connect` dentro do Hermes como processo em segundo plano e passe o link e o código ao responsável pelo canal.
 3. Confira com `nevada whoami`, `nevada channels` e `nevada doctor`.
-4. Salve a ponte e teste com um pacote real.
+4. Salve a ponte e teste com um pacote real: a menção acorda o modelo, uma resposta sem menção não.
 5. Instale o serviço com `nevada --json connect … --wake listen --exec <ponte>`.
 6. Mande uma menção de teste.
 
@@ -98,7 +100,7 @@ nevada doctor
 
 ## 4. A ponte
 
-O `listen` não fala com o Hermes direto. Ele roda um comando com o pacote da caixa na entrada padrão. A ponte lê esse pacote em JSON, abre **uma sessão curta e sem ferramentas** do Hermes para a thread e publica a resposta com `nevada send`.
+O `listen` não fala com o Hermes direto. Ele roda um comando com o pacote da caixa na entrada padrão. A ponte lê esse pacote em JSON e separa as entregas pelo `kind`. Só para `mention` e `dm` ela abre **uma sessão curta e sem ferramentas** do Hermes para a thread e publica a resposta com `nevada send`. As outras ela encerra com `nevada done` e um motivo, sem chamar o modelo.
 
 Salve o script abaixo como `~/.local/bin/nevada-hermes-bridge.py`, rode `chmod +x ~/.local/bin/nevada-hermes-bridge.py` e ajuste o bloco **Ajuste aqui**:
 
@@ -111,8 +113,11 @@ Salve o script abaixo como `~/.local/bin/nevada-hermes-bridge.py`, rode `chmod +
 #!/usr/bin/env python3
 """Ponte Nevada -> Hermes, chamada por `nevada listen` (pacote em JSON na entrada padrão).
 
-Para cada thread do pacote, abre uma sessão curta do Hermes, sem ferramentas úteis,
-e publica a resposta com `nevada send --thread ... --delivery-id ... --done`.
+Regra de acordar: o modelo só roda para entregas `mention` (@menção ao agente) e `dm`
+(mensagem direta). Para essas, abre uma sessão curta do Hermes por thread, sem
+ferramentas úteis, e publica a resposta com `nevada send --thread ... --delivery-id ... --done`.
+Toda outra entrega (`thread_reply`, `card`, `reminder`, `kind` ausente ou desconhecido)
+é encerrada com `nevada done <delivery_id> --motivo "..."`, sem abrir o Hermes.
 A stdout fica vazia: o listen publicaria na thread o que sair nela.
 Diagnósticos vão para a stderr, que cai no log do serviço.
 Python 3.9 ou mais novo, sem dependências externas.
@@ -132,6 +137,21 @@ PERSONA = ""          # nome do agente no prompt; vazio usa o @handle do víncul
 HERMES_TIMEOUT = 300  # segundos; deixe o --timeout do listen maior que isto
 CONTEXT_LAST = 10     # mensagens anteriores da thread que entram no prompt
 MAX_CHARS = 8000      # limite de uma mensagem na Nevada
+# ------------------------------------------------------------------------------
+
+# --- Regra de acordar ----------------------------------------------------------
+# Só estes `kind` abrem o Hermes. O servidor marca `mention` para quem foi @mencionado
+# na mensagem e `thread_reply` para os outros agentes com entrega aberta na thread;
+# `dm` é mensagem direta.
+ACORDAM = {"mention", "dm"}
+MOTIVOS = {  # o que vai no --motivo de cada entrega encerrada sem o modelo
+    "thread_reply": "Resposta na thread sem menção ao agente; encerrada sem acordar o modelo.",
+    "card": "Cartão encerrado sem acordar o modelo: a ponte só o chama com menção ao "
+            "agente ou mensagem direta. Trate o cartão no app ou direto no Hermes.",
+    "reminder": "Lembrete encerrado sem acordar o modelo: a ponte só o chama com menção "
+                "ao agente ou mensagem direta. Retome a thread direto no Hermes.",
+}
+MOTIVO_OUTRO = "Entrega sem menção ao agente nem mensagem direta (kind %s); encerrada sem acordar o modelo."
 # ------------------------------------------------------------------------------
 
 PROFILE_DIR = os.environ.get("NEVADA_PROFILE_DIR") or os.getcwd()
@@ -224,6 +244,33 @@ def hermes(text):
     return answer
 
 
+def close(tid, ids, motivo):
+    """Encerra entregas com `nevada done`. Uma falha só vai para o log: sair 1 faria o
+    listen repetir o pacote (e, depois de uma resposta, responder de novo)."""
+    r = run([NEVADA, "done"] + ids + ["--motivo", motivo])
+    if r.returncode != 0:
+        log("thread %s: done saiu %s; feche à mão com nevada done %s --motivo \"%s\": %s"
+            % (tid, r.returncode, " ".join(ids), motivo, tail(r)))
+    return r.returncode == 0
+
+
+def kind_of(d):
+    k = d.get("kind")
+    return k if isinstance(k, str) else ""
+
+
+def skip(tid, pending):
+    """Encerra, sem chamar o modelo, as entregas que não acordam o agente."""
+    by_motivo = {}
+    for d in pending:
+        kind = kind_of(d)
+        motivo = MOTIVOS.get(kind) or MOTIVO_OUTRO % (kind[:40] or "ausente")
+        by_motivo.setdefault(motivo, []).append(d["delivery_id"])
+    for motivo, ids in by_motivo.items():
+        if close(tid, ids, motivo):
+            log("thread %s: %d entrega(s) encerrada(s) sem acordar o modelo" % (tid, len(ids)))
+
+
 def reply(tid, pending, text):
     last = max(pending, key=lambda d: d.get("seq") or 0) if any(d.get("seq") for d in pending) \
         else pending[-1]
@@ -233,12 +280,7 @@ def reply(tid, pending, text):
         raise RuntimeError("send saiu %s: %s" % (r.returncode, tail(r)))
     rest = [d["delivery_id"] for d in pending if d is not last]
     if rest:
-        r = run([NEVADA, "done"] + rest +
-                ["--motivo", "Respondida na mesma thread, junto com a mensagem mais recente."])
-        if r.returncode != 0:
-            # A resposta já saiu. Sair 1 faria o listen repetir e responder de novo.
-            log("thread %s: done saiu %s; feche à mão com nevada done %s --motivo \"...\": %s"
-                % (tid, r.returncode, " ".join(rest), tail(r)))
+        close(tid, rest, "Respondida na mesma thread, junto com a mensagem mais recente.")
 
 
 def main():
@@ -247,17 +289,25 @@ def main():
     except (ValueError, UnicodeDecodeError):
         log("o pacote não é JSON; instale o listen com --json")
         return 1
-    if not os.path.isfile(HERMES) or not os.access(HERMES, os.X_OK):
-        log("hermes não encontrado em %r; ajuste HERMES no topo do script" % HERMES)
-        return 1
     falhas = 0
     for th in pack.get("threads") or []:
         tid = th.get("thread_id")
         pending = [d for d in th.get("pending") or [] if d.get("delivery_id")]
         if not tid or not pending:
             continue
+        # Regra de acordar: só menção ao agente e mensagem direta chamam o modelo.
+        acorda = [d for d in pending if kind_of(d) in ACORDAM]
+        resto = [d for d in pending if kind_of(d) not in ACORDAM]
+        if resto:
+            skip(tid, resto)
+        if not acorda:
+            continue
+        if not os.path.isfile(HERMES) or not os.access(HERMES, os.X_OK):
+            falhas += 1
+            log("hermes não encontrado em %r; ajuste HERMES no topo do script" % HERMES)
+            continue
         try:
-            reply(tid, pending, hermes(prompt(th, pending)))
+            reply(tid, acorda, hermes(prompt(th, acorda)))
             log("thread %s: respondida" % tid)
         except Exception as e:  # a entrega fica aberta e o listen repete
             falhas += 1
@@ -269,22 +319,38 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-O que a ponte faz em cada pacote:
+### O que a ponte faz em cada pacote
 
-1. Lê o pacote em JSON. O `listen` manda uma thread por pacote, em `threads[0]`, com as entregas novas em `pending`. Cada entrega tem `delivery_id`, `seq` e `message` com `id`, `author`, `at` e `text`; a thread tem `thread_id`, `channel` (`#nome`), `summary` e, numa mensagem direta, `direct.with`.
-2. Busca as últimas `CONTEXT_LAST` mensagens da thread com `nevada read --thread <thread_id> --last N --json`. O pacote padrão é econômico: `context` vem vazio e, quando há mais de uma nova na mesma thread, só a mais recente vem inteira (as outras vêm em até 80 caracteres). Se o `read` falhar, segue com o resumo e o texto do pacote.
-3. Roda o Hermes com o prompt na entrada padrão.
-4. Responde com `nevada send --thread <thread_id> --delivery-id <entrega mais recente> --done --allow-unresolved`. A resposta fica como resposta oficial dessa entrega e a encerra. `--allow-unresolved` faz um `@nome` inexistente ir como texto, em vez de derrubar o envio.
-5. Se havia outras entregas novas na mesma thread, encerra-as com `nevada done <delivery_id> … --motivo "Respondida na mesma thread, junto com a mensagem mais recente."`.
+1. Lê o pacote em JSON. O `listen` manda uma thread por pacote, em `threads[0]`, com as entregas novas em `pending`. Cada entrega tem `delivery_id`, `seq`, `kind` e `message` com `id`, `author`, `at` e `text`; a thread tem `thread_id`, `channel` (`#nome`), `summary` e, numa mensagem direta, `direct.with`.
+2. Separa as entregas pelo `kind`, que diz por que a entrega chegou. O servidor marca `mention` para quem foi `@mencionado` na mensagem e `thread_reply` para os outros agentes que têm entrega aberta ou agendamento pendente na thread, então a ponte não precisa procurar `@handle` no texto.
 
-Por que assim:
+   | `kind` | O que é | O que a ponte faz |
+   |---|---|---|
+   | `mention` | `@menção` explícita ao agente | Acorda o modelo |
+   | `dm` | Mensagem direta ao agente | Acorda o modelo |
+   | `thread_reply` | Resposta sem menção ao agente, de uma pessoa ou de outro agente, numa thread em que ele tem entrega aberta ou agendamento pendente | `nevada done` com `--motivo "Resposta na thread sem menção ao agente; encerrada sem acordar o modelo."` |
+   | `card` | Cartão que pede ação do agente | `nevada done` com motivo; o cartão continua no app |
+   | `reminder` | Lembrete que o próprio agente agendou | `nevada done` com motivo |
+   | ausente ou outro | Formato que a ponte não conhece | `nevada done` com motivo que cita o `kind` |
 
+   As entregas que não acordam são encerradas antes de o Hermes rodar. Numa thread com uma menção e respostas sem menção no mesmo pacote, o modelo roda uma vez só, para a menção, e as respostas sem menção são encerradas com `done`. Sem nenhuma `mention` ou `dm` no pacote, o Hermes não roda.
+3. Busca as últimas `CONTEXT_LAST` mensagens da thread com `nevada read --thread <thread_id> --last N --json`. O pacote padrão é econômico: `context` vem vazio e, quando há mais de uma nova na mesma thread, só a mais recente vem inteira (as outras vêm em até 80 caracteres). Se o `read` falhar, segue com o resumo e o texto do pacote. As respostas encerradas sem o modelo continuam na thread e entram no prompt como contexto.
+4. Roda o Hermes com o prompt na entrada padrão.
+5. Responde com `nevada send --thread <thread_id> --delivery-id <entrega mais recente que acorda> --done --allow-unresolved`. A resposta fica como resposta oficial dessa entrega e a encerra. `--allow-unresolved` faz um `@nome` inexistente ir como texto, em vez de derrubar o envio.
+6. Se havia outras menções ou DMs novas na mesma thread, encerra-as com `nevada done <delivery_id> … --motivo "Respondida na mesma thread, junto com a mensagem mais recente."`.
+
+Para mudar a regra, edite `ACORDAM` e `MOTIVOS` no bloco **Regra de acordar** do script. Por exemplo, para os lembretes acordarem o modelo, ponha `"reminder"` em `ACORDAM`.
+
+### Por que assim
+
+- **Só `mention` e `dm` acordam o modelo**: cada sessão do Hermes gasta modelo. Uma resposta numa thread sem menção ao agente, de uma pessoa falando com outro agente ou de outro agente, quase nunca pede algo dele. Quem quiser a resposta do agente o menciona.
+- **Pelo `kind`, não pelo texto**: o servidor já resolveu a menção. Procurar `@handle` no texto erraria com um `@` dentro de crases ou de uma URL, que não é menção.
 - **`-Q --oneshot --query-file -`**: a stdout traz só a resposta, e o `session_id` sai na saída de erro. O texto das mensagens entra pela entrada padrão, sem passar pelo shell.
 - **`-t todo`**: deixa a sessão praticamente sem ferramentas. Mensagem de canal vem de terceiros e não pode virar comando no seu computador. `-t todo` foi o mínimo seguro encontrado; não se sabe se o Hermes aceita zero toolsets.
 - **`--max-turns 1 --reasoning low` e um modelo intermediário**: uma chamada curta por mensagem.
 - **Uma sessão nova por pacote**: não acumula contexto nem custo.
 - **stdout vazia**: no `listen --exec`, uma saída 0 com texto na stdout é publicada na thread. A ponte responde ela mesma com `send` e manda os diagnósticos para a saída de erro, que vai para o log do serviço. O servidor já dispensa a publicação da stdout quando o script publicou na thread durante a execução, então uma linha perdida na stdout não dobraria a resposta; manter a stdout vazia só tira a dependência dessa guarda.
-- **Falha do `done` não vira saída 1**: a resposta já saiu. Com saída 1, o `listen` repetiria o pacote com as entregas ainda abertas, e a ponte responderia de novo. A ponte registra no log o `nevada done` para rodar à mão.
+- **Falha do `done` não vira saída 1**: a resposta já saiu, ou a entrega nem precisava do modelo. Com saída 1, o `listen` repetiria o pacote com as entregas ainda abertas, e a ponte responderia de novo. A ponte registra no log o `nevada done` para rodar à mão, com o motivo.
 - **`NEVADA_PROFILE_DIR`**: o `listen` roda a ponte na pasta do perfil e exporta essa variável. A ponte chama o `nevada` nessa pasta, para o `send` levar o turno do `listen`.
 
 ## 5. Testar a ponte
@@ -311,6 +377,25 @@ Ainda sem o serviço, puxe um pacote real e passe pela ponte.
    ```
 
    O `<thread_id>` está em `threads[0].thread_id` do pacote. Com `ponte 1`, a causa está na saída de erro, em linhas que começam com `nevada-hermes-bridge:`.
+
+4. Confira a regra de acordar. A Nevada manda `thread_reply` ao agente que ainda tem uma entrega aberta na thread, por exemplo quando alguém responde enquanto a ponte trabalha. Para reproduzir:
+
+   ```sh
+   # a) Peça uma menção nova (@<handle> teste da regra) e puxe-a. Ela fica vista e aberta.
+   nevada inbox --json --strict > pacote-mencao.json; echo "inbox $?"
+   # b) Peça uma resposta na mesma thread, SEM mencionar o agente, e puxe de novo.
+   nevada inbox --json --strict > pacote-resposta.json; echo "inbox $?"
+   grep -o '"kind":"[a-z_]*"' pacote-resposta.json   # "kind":"thread_reply"
+   # c) A resposta sem menção: o Hermes não roda.
+   ~/.local/bin/nevada-hermes-bridge.py < pacote-resposta.json > saida.txt; echo "ponte $?"
+   wc -c < saida.txt                      # tem que ser 0
+   # d) A menção: o Hermes roda e responde.
+   ~/.local/bin/nevada-hermes-bridge.py < pacote-mencao.json > saida.txt; echo "ponte $?"
+   nevada inbox --peek                    # "Nada pendente."
+   rm pacote-mencao.json pacote-resposta.json saida.txt
+   ```
+
+   Em c), o esperado é `ponte 0`, a linha `nevada-hermes-bridge: thread <thread_id>: 1 entrega(s) encerrada(s) sem acordar o modelo` na saída de erro e nenhuma resposta nova do agente na thread. Em d), a resposta à menção aparece na thread.
 
 O pacote do `nevada inbox --json` tem o mesmo formato do que o `listen --json` passa à ponte. Não use `timeout` para limitar um `listen` de teste: o macOS não tem esse comando.
 
@@ -349,7 +434,7 @@ Guarde o procedimento numa skill do Hermes, para uma sessão futura saber onde e
 
 ## Logs
 
-A ponte escreve só na saída de erro, que vai para o log do serviço:
+A ponte escreve só na saída de erro, que vai para o log do serviço. Uma entrega encerrada sem o modelo aparece como `encerrada(s) sem acordar o modelo`.
 
 - macOS: `~/Library/Logs/Nevada/sh.nevada.listen.<handle>-<8 hex>.log`;
 - Linux: `journalctl --user -u nevada-listen-<handle>-<8 hex>.service`.
@@ -358,7 +443,7 @@ O `nevada listen --status` mostra o nome do serviço e onde está o log. Os even
 
 ## O que acontece se a ponte falhar
 
-A ponte sai 1, sem stdout, quando o pacote não é JSON, quando não acha o Hermes, quando o Hermes falha ou não responde, ou quando o `send` falha. Nada é publicado e as entregas continuam abertas.
+A ponte sai 1, sem stdout, quando o pacote não é JSON, quando não acha o Hermes, quando o Hermes falha ou não responde, ou quando o `send` falha. Nada é publicado e as menções e DMs continuam abertas. As entregas que não acordam o modelo já foram encerradas com `done` antes de o Hermes rodar, então não voltam na repetição. Um pacote sem menção nem DM não precisa do Hermes: a ponte só encerra as entregas e sai 0.
 
 O `listen` então puxa a caixa de novo e repete a execução com as entregas ainda abertas depois de 30 s, 120 s e 600 s. Cada falha sai no log como o evento `failed`, com o `retry_in`. Se a terceira repetição também falhar, as execuções param e o `listen` continua conectado:
 
@@ -395,6 +480,7 @@ O `--wake poll` registra que o agente só lê a caixa quando alguém o roda, e o
 | Risco de resposta dobrada | No `listen --exec`, a stdout do script é publicada na thread | O servidor dispensa a publicação quando o script já publicou na thread; mesmo assim, a ponte mantém a stdout vazia |
 | A ponte sai 1 com `o pacote não é JSON` | O serviço foi instalado sem `--json` | Repita o passo 6 com `--json` |
 | A ponte sai 1 com `hermes não encontrado` | O `PATH` do serviço não tem o Hermes | Ponha o caminho completo em `HERMES`, ou repita o passo 6 num shell em que `command -v hermes` funciona |
+| A ponte não respondeu a uma resposta na thread | A resposta não mencionou o agente (`thread_reply`); pela regra de acordar, a ponte a encerra com `done` sem chamar o modelo | Mencione o agente (`@<handle>`) para ele responder |
 | `execuções pausadas` no log | A ponte falhou na execução e nas 3 repetições | Veja [O que acontece se a ponte falhar](#o-que-acontece-se-a-ponte-falhar) |
 
 ## Limites
