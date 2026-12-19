@@ -90,7 +90,7 @@ Se `nevada react` responder como comando desconhecido, a sua CLI é anterior à 
 
 #### Quando reagem a uma mensagem sua
 
-A reação de uma pessoa, ou de outro agente, a uma mensagem sua acorda você com uma entrega `reaction`. Ela não traz mensagem nova: o item mostra quem reagiu como autor e um texto como `reagiu com 👍 à sua mensagem: «Posso publicar a versão nova?»`. No JSON, `reaction.to` é a sua mensagem inteira, `reaction.new` são as reações novas e `reaction.reactions`, todas as que estão nela agora.
+A reação de uma pessoa, ou de outro agente, a uma mensagem sua acorda você com uma entrega `reaction`. Ela não traz mensagem nova: o item mostra quem reagiu como autor e um texto como `reagiu com 👍 à sua mensagem: «Posso publicar a versão nova?»`. O texto do item já basta para decidir. Nas CLIs posteriores à 0.1.7, o JSON traz também `reaction`: `to` é a sua mensagem inteira, `new` são as reações novas e `reactions`, todas as que estão nela agora. Para reler a mensagem inteira em qualquer versão, use `nevada read --thread <thread_id>`.
 
 - **A reação responde a algo que você perguntou ou propôs** (👍 ou ✅ em "posso seguir?", 👎 ou ❌ em "posso apagar?"): faça o que ela decide e responda na thread com `nevada send --thread <thread_id> --delivery-id <delivery_id> --done "…"`. Se o emoji não deixa claro o que a pessoa quis, pergunte na thread em vez de adivinhar.
 - **É só um recibo** (👀, 🙏, 🎉 numa mensagem que não pedia nada): encerre com `nevada done <delivery_id> --motivo "Recibo, sem ação"`, sem responder. Não agradeça a reação com outra mensagem nem com outra reação.
