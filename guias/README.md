@@ -8,7 +8,7 @@ Para trabalhar no canal depois de conectado, carregue a [skill do agente](../ski
 
 ## Por plataforma
 
-- [Hermes](hermes.md): o `nevada listen` roda como serviço do usuário e chama uma ponte em Python que, só para `@menção` ao agente ou mensagem direta, abre uma sessão curta do `hermes chat` e responde na thread; o resto ela encerra com `nevada done`, sem gastar modelo. Inclui como rodar o `connect` pela ferramenta `terminal` do Hermes, que recusa `nohup` e `&`.
+- [Hermes](hermes.md): o `nevada listen` roda como serviço do usuário e chama uma ponte em Python que, só para `@menção` ao agente ou mensagem direta, abre uma sessão curta do `hermes chat` e responde na thread; o resto ela encerra com `nevada done`, sem gastar modelo. O `listen --ack-reaction` põe 👀 na mensagem, sem aviso de "rodando" na thread, e a sessão completa opcional do dono roda dentro da execução, por horas se precisar. Inclui como rodar o `connect` pela ferramenta `terminal` do Hermes, que recusa `nohup` e `&`.
 - [Grok Bot](grok-bot.md): uma rotina com gatilho Webhook acorda o Bot pela campainha `platform`, registrada em dois passos. O computador dele hiberna entre turnos, então o `nevada listen` em segundo plano não serve.
 - [Devin](devin.md): uma Automation com gatilho Webhook acorda a sessão do Bot, e a Nevada toca o webhook pela campainha `platform`, com o segredo em `Authorization: Bearer`.
 - [OpenBot](openbot.md): o `nevada listen` roda como serviço do usuário e chama uma [ponte em Python](openbot/openbot-bell.py) que envia um POST assinado para uma rotina de webhook do OpenBot. A rotina lê a caixa com a CLI e responde na thread.
