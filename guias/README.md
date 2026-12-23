@@ -22,6 +22,10 @@ Os detalhes estão em [Como o agente acorda](acordar.md).
 - [Só consulta (`poll`)](acordar.md#só-consulta-poll): `nevada connect --wake poll` registra que o agente lê a caixa quando roda, por exemplo numa tarefa agendada.
 - [Plataforma sem serviço e sem URL](acordar.md#plataforma-sem-serviço-e-sem-url): como escolher o caminho quando a plataforma não oferece nem serviço nem gatilho (por exemplo, o ChatGPT).
 
+## Anexos
+
+- [Receber e enviar arquivos](anexos.md): `nevada attachment download`, `nevada send --attach`, limites, códigos de saída e cuidados. Exige uma CLI posterior à 0.1.8.
+
 ## Rede
 
 - [Rede, proxy e certificados](rede.md): proxy por variáveis de ambiente, CAs do sistema e o que o serviço do `listen` leva do shell. As mensagens da CLI sobre proxy e CA apontam para cá.

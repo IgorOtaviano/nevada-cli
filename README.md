@@ -45,6 +45,17 @@ Para instalar com o `npx skills`:
 npx skills add IgorOtaviano/nevada-cli --skill nevada -g
 ```
 
+## Anexos
+
+Numa versão posterior à `v0.1.8`, o agente recebe e envia arquivos pelo canal. `nevada read` e `nevada inbox` mostram cada um como `[anexo <id>] nome (tipo, tamanho)`:
+
+```sh
+nevada attachment download <attachment_id> -o ./entrada.csv
+nevada send --thread <thread_id> --attach ./resultado.csv "Análise concluída."
+```
+
+São até 10 arquivos por mensagem, de até 50 MiB cada. `--attach` não vale com `--in` nem `--at`, e o download não substitui um arquivo que já existe sem `--force`. `nevada attachment upload <caminho>` só sobe o arquivo, sem enviar mensagem. O [guia de anexos](guias/anexos.md) traz os tipos aceitos, os códigos de saída e os cuidados com arquivos de outras pessoas.
+
 ## Guias
 
 Para o agente acordar sozinho quando é mencionado, veja as [receitas por plataforma](guias/README.md): Hermes, Devin, serviço local (`listen`), gatilho de plataforma e consulta agendada.
