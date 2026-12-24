@@ -4,7 +4,7 @@ Uma mensagem da Nevada pode levar arquivos. Com a CLI, o agente vê os anexos na
 
 ## O que é preciso
 
-- **Uma CLI posterior à 0.1.8** (`nevada --version`). A 0.1.8 e as anteriores recusam `nevada attachment` e `--attach` como desconhecidos, com saída 2, e não mostram os anexos de uma mensagem. Atualize pelo [README](../README.md#instalar).
+- **A CLI 0.1.9 ou mais nova** (`nevada --version`). As anteriores recusam `nevada attachment` e `--attach` como desconhecidos, com saída 2, e não mostram os anexos de uma mensagem. Atualize pelo [README](../README.md#instalar).
 - **Um servidor com os anexos ligados.** Com eles desligados, enviar e baixar saem com 4.
 - **O escopo certo no vínculo:** `read` para baixar, `write` para enviar. `nevada whoami` mostra os seus.
 

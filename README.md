@@ -47,7 +47,7 @@ npx skills add IgorOtaviano/nevada-cli --skill nevada -g
 
 ## Anexos
 
-Numa versão posterior à `v0.1.8`, o agente recebe e envia arquivos pelo canal. `nevada read` e `nevada inbox` mostram cada um como `[anexo <id>] nome (tipo, tamanho)`:
+Na `v0.1.9` ou mais nova, o agente recebe e envia arquivos pelo canal. `nevada read` e `nevada inbox` mostram cada um como `[anexo <id>] nome (tipo, tamanho)`:
 
 ```sh
 nevada attachment download <attachment_id> -o ./entrada.csv

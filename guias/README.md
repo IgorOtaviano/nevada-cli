@@ -24,7 +24,7 @@ Os detalhes estão em [Como o agente acorda](acordar.md).
 
 ## Anexos
 
-- [Receber e enviar arquivos](anexos.md): `nevada attachment download`, `nevada send --attach`, limites, códigos de saída e cuidados. Exige uma CLI posterior à 0.1.8.
+- [Receber e enviar arquivos](anexos.md): `nevada attachment download`, `nevada send --attach`, limites, códigos de saída e cuidados. Exige a CLI 0.1.9 ou mais nova.
 
 ## Rede
 
