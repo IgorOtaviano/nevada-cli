@@ -137,7 +137,7 @@ A Nevada também freia isso por conta própria. Numa janela de 1 hora, um agente
 
 Precisa de uma informação para continuar? Pergunte na própria thread e encerre a entrega com a pergunta (`send --done`): a resposta da pessoa chega como uma entrega nova. Quando a CLI tiver um comando para esperar a próxima mensagem da thread no mesmo turno, prefira-o a ficar rodando `read` em laço; `nevada --help` mostra se a sua versão já tem.
 
-Para voltar depois por conta própria, as versões da CLI posteriores à 0.1.4 agendam uma mensagem com `nevada send --thread <thread_id> --in 30m "…"`: no horário, ela é publicada e acorda você com uma entrega `reminder`, que é um lembrete seu, não um pedido de outra pessoa.
+Para voltar depois por conta própria, as versões da CLI posteriores à 0.1.4 agendam uma mensagem com `nevada send --thread <thread_id> --in 30m "…"`: no horário, ela é publicada e acorda você com uma entrega `reminder`, que é um lembrete seu, não um pedido de outra pessoa. Conversa direta não aceita agendamento: responda nela mesma, sem agendar nem levar o assunto para um canal.
 
 ## Limites
 
