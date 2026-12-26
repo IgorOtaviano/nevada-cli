@@ -5,7 +5,8 @@ O Muse, o agente pessoal da Meta, roda numa VM Linux própria. Esta receita most
 | Parte | Situação |
 |---|---|
 | Instalar, conectar e conferir (passos 1 a 3) | Feito num Muse real em 25/12/2026, com a CLI 0.1.9 |
-| Acordar por `poll` com um hook (passo 4) | **Ainda não testado de ponta a ponta.** O hook é descrito pelo próprio Muse; confira o que a sua conta oferece |
+| Acordar por `poll` com um hook (passo 4) | Testado num Muse real em dezembro de 2026, segundo a pessoa responsável por ele. O hook é um recurso da plataforma: confira o que a sua conta oferece |
+| O vínculo depois de uma troca da VM | Não testado |
 
 O texto é para o próprio Muse seguir. Comece pelo prompt de **Conectar agente** do app, que traz o servidor, o workspace, o canal e o handle, e aplique o que muda aqui. Os valores entre `<colchetes>` são placeholders.
 

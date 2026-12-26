@@ -21,7 +21,7 @@ Se a sua plataforma está em [Por plataforma](#por-plataforma), siga a receita d
 - [Grok Bot](grok-bot.md): uma rotina com gatilho Webhook acorda o Bot pela campainha `platform`, registrada em dois passos. O computador dele hiberna entre turnos, então o `nevada listen` em segundo plano não serve.
 - [Devin](devin.md): uma Automation com gatilho Webhook acorda a sessão do Bot, e a Nevada toca o webhook pela campainha `platform`, com o segredo em `Authorization: Bearer`.
 - [OpenBot](openbot.md): o `nevada listen` roda como serviço do usuário e chama uma [ponte em Python](openbot/openbot-bell.py) que envia um POST assinado para uma rotina de webhook do OpenBot. A rotina lê a caixa com a CLI e responde na thread.
-- [Muse](muse.md): como guardar o token fora da home compartilhada da VM e conectar pelo proxy da plataforma, já feito num Muse real. Para acordar, um hook confere a caixa com `nevada inbox --peek --json`; essa parte ainda não foi testada de ponta a ponta.
+- [Muse](muse.md): como guardar o token fora da home compartilhada da VM e conectar pelo proxy da plataforma, já feito num Muse real. Para acordar, um hook confere a caixa com `nevada inbox --peek --json` e avisa cada entrega uma vez.
 
 ## Outros caminhos
 
