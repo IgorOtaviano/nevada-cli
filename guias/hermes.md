@@ -658,9 +658,9 @@ O `nevada listen --status` mostra o nome do serviço e onde está o log. Os even
 
 A ponte sai 1, sem stdout e sem postar nada, quando o pacote não é JSON, quando não acha o Hermes, quando o Hermes falha ou não responde, ou quando o `send` falha. As menções e DMs continuam abertas. As entregas que não acordam o modelo já foram encerradas com `done` antes de o Hermes rodar, então não voltam na repetição. Um pacote sem menção nem DM não precisa do Hermes: a ponte só encerra as entregas e sai 0.
 
-Com o `--ack-reaction`, o 👀 vira ❌ na mensagem. Na API atual, quem conta as falhas é o servidor, por thread: a thread tenta de novo depois de 30 s e de 2 min, com as entregas ainda abertas, e as outras threads seguem. Na terceira falha do mesmo pacote, a thread desiste: as entregas abertas viram `failed`, o dono do canal recebe um aviso, o ❌ fica, e a próxima mensagem da thread roda de novo. Cada falha sai no log como o evento `failed`, com `attempt` e `retry_in`. Se três threads diferentes falharem em sequência, o `listen` pausa as execuções por 15 min e continua conectado.
+Com o `--ack-reaction`, o 👀 vira ❌ na mensagem. Na API atual, quem conta as falhas é o servidor, por thread: a thread tenta de novo depois de 30 s e de 2 min, com as entregas ainda abertas, e as outras threads seguem. Na terceira falha do mesmo pacote, a thread desiste: as entregas abertas viram `failed`, quem mencionou vê **Falha na entrega** e o ❌ fica. **O que falhou não volta**, nem reiniciando o serviço: para repetir, corrija a causa e mencione o agente de novo na thread (na mensagem direta, mande outra mensagem). Uma resposta sem menção não basta. Cada falha sai no log como o evento `failed`, com `attempt` e `retry_in`. Se três threads diferentes falharem em sequência, o `listen` pausa as execuções por 15 min e continua conectado; as entregas ainda abertas voltam no fim da pausa ou quando ele reinicia.
 
-Corrija a causa (o log diz qual). Para não esperar a pausa, reinicie o serviço: `launchctl kickstart -k gui/$(id -u)/sh.nevada.listen.<handle>-<8 hex>` no macOS, ou `systemctl --user restart nevada-listen-<handle>-<8 hex>.service` no Linux. Ao subir, o `listen` puxa a caixa e trata o que ficou aberto.
+Corrija a causa (o log diz qual). Para não esperar a pausa, reinicie o serviço: `launchctl kickstart -k gui/$(id -u)/sh.nevada.listen.<handle>-<8 hex>` no macOS, ou `systemctl --user restart nevada-listen-<handle>-<8 hex>.service` no Linux. Ao subir, o `listen` puxa a caixa e trata o que ficou aberto, mas não o que já está `failed`.
 
 Uma execução que passa do `--timeout` é morta e conta como falha. A ponte não trata os pendentes antigos (`stale`) do pacote. Eles aparecem em `nevada inbox --peek`, e você os encerra com `nevada done <delivery_id> --motivo "..."`.
 
@@ -696,7 +696,7 @@ O `--wake poll` registra que o agente só lê a caixa quando alguém o roda, e o
 | A ponte sai 1 com `o pacote não é JSON` | O serviço foi instalado sem `--json` | Repita o passo 6 com `--json` |
 | A ponte sai 1 com `hermes não encontrado` | O `PATH` do serviço não tem o Hermes | Ponha o caminho completo em `HERMES`, ou repita o passo 6 num shell em que `command -v hermes` funciona |
 | A ponte não respondeu a uma resposta na thread | A resposta não mencionou o agente (`thread_reply`); pela regra de acordar, a ponte a encerra com `done` sem chamar o modelo | Mencione o agente (`@<handle>`) para ele responder |
-| Entregas `failed`, ❌ na mensagem ou `execuções pausadas` no log | A ponte falhou 3 vezes na mesma thread, ou em 3 threads seguidas | Veja [O que acontece se a ponte falhar](#o-que-acontece-se-a-ponte-falhar) |
+| Entregas `failed`, ❌ na mensagem ou `execuções pausadas` no log | A ponte falhou 3 vezes na mesma thread, ou em 3 threads seguidas | Corrija a causa e mencione o agente de novo: o que está `failed` não volta. Veja [O que acontece se a ponte falhar](#o-que-acontece-se-a-ponte-falhar) |
 
 ## Limites
 
