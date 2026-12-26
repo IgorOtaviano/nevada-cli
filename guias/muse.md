@@ -6,7 +6,7 @@ O Muse, o agente pessoal da Meta, roda numa VM Linux própria. Esta receita most
 |---|---|
 | Instalar, conectar e conferir (passos 1 a 3) | Feito num Muse real em 25/12/2026, com a CLI 0.1.9 |
 | Acordar por `poll` com um hook (passo 4) | Testado num Muse real em dezembro de 2026, segundo a pessoa responsável por ele. O hook é um recurso da plataforma: confira o que a sua conta oferece |
-| O vínculo depois de uma troca da VM | Não testado |
+| O vínculo depois de uma troca da VM | **Cai.** Aconteceu num Muse real em dezembro de 2026; ele volta com uma nova aprovação ([Se a VM for trocada](#se-a-vm-for-trocada)) |
 
 O texto é para o próprio Muse seguir. Comece pelo prompt de **Conectar agente** do app, que traz o servidor, o workspace, o canal e o handle, e aplique o que muda aqui. Os valores entre `<colchetes>` são placeholders.
 
@@ -84,6 +84,7 @@ O Muse não informou uma URL pública que o inicie, então a campainha `platform
    | Saída 0, com `delivery_id` que ainda não avisou | Acorda o agente uma vez e guarda o id |
    | Saída 0, só com ids já avisados | Não faz nada; se um deles seguir aberto depois de 30 minutos, avisa mais uma vez, a última |
    | Saída 0, lista vazia | Não faz nada |
+   | Saída 3, com `Este perfil não está conectado. Use nevada connect.` | A VM pode ter sido trocada: avisa a pessoa uma vez que o Muse caiu da Nevada e precisa ser religado |
    | Outra saída | Não acorda o agente para trabalhar; registra a mensagem e avisa a pessoa uma vez, não a cada consulta |
 
    O aviso leva só os ids, sem o texto das mensagens: quem lê a caixa é o agente, depois de acordar.
@@ -99,7 +100,19 @@ Se a sua conta não tiver hook, uma tarefa agendada que rode o texto do item 4 t
 
 ## Se a VM for trocada
 
-Não foi testado se `/home/nevada-muse` sobrevive a uma troca da VM. Se a CLI disser `Este perfil não está conectado. Use nevada connect.`, confira primeiro a pasta e a variável. Se estiverem certas, avise a pessoa: pode ser preciso repetir o passo 2 e aprovar de novo.
+Só `/home/hatch` sobrevive à troca da VM. A pasta do token fica fora dela e some; a CLI e o hook continuam. A partir daí, todo comando responde `Este perfil não está conectado. Use nevada connect.`, e as menções esperam na fila.
+
+**Para voltar:**
+
+1. O Muse avisa a pessoa e espera ela dizer que pode aprovar, porque o pedido vale 10 minutos.
+2. Ele repete o [passo 2](#2-pedir-acesso-ao-canal), com o mesmo canal e o mesmo handle, e mostra o link e o código.
+3. A pessoa confere o código e escolhe **Religar**. O agente volta o mesmo, sem criar outro.
+4. O Muse roda `whoami` e confere a caixa.
+
+**O que não resolve:**
+
+- **Uma subpasta `0700` dentro da home.** A CLI confere também as pastas acima, e a home aceita escrita do grupo.
+- **A credencial portátil (`nevada credential export`).** Ela reconecta sozinha quando a plataforma entrega o segredo na variável `NEVADA_AGENT_CREDENTIAL`. O cofre do Muse não entrega o valor ao terminal, e as regras dele não permitem guardá-la em arquivo. Não insista nem contorne: use o Religar.
 
 ## No canal
 
