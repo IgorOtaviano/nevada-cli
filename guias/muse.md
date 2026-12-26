@@ -69,18 +69,23 @@ O Muse não informou uma URL pública que o inicie, então a campainha `platform
    NEVADA_CONFIG_DIR=/home/nevada-muse "$HOME/.local/bin/nevada" connect --wake poll
    ```
 
-2. Crie o hook com este comando. Ele só confere a contagem: não marca nada como visto e não usa o modelo.
+2. Crie o hook com este comando. Ele só lista as pendências: não marca nada como visto e não usa o modelo.
 
    ```sh
    cd /home/hatch
-   NEVADA_CONFIG_DIR=/home/nevada-muse "$HOME/.local/bin/nevada" inbox --check
+   NEVADA_CONFIG_DIR=/home/nevada-muse "$HOME/.local/bin/nevada" inbox --peek --json
    ```
 
-   | Saída | O que o hook faz |
+   Cada item de `threads[].pending[]` traz um `delivery_id`. **Uma entrega já lida continua na lista até ser encerrada,** então não acorde o agente só porque há pendência: ele seria chamado de novo a cada consulta, no meio da própria resposta. O hook guarda os `delivery_id` que já avisou e segue esta regra:
+
+   | Situação | O que o hook faz |
    |---|---|
-   | 0 | Há pendência: acorda o agente |
-   | 1 | Caixa vazia: não faz nada |
-   | outra | Erro: não acorda o agente para trabalhar; registra a mensagem e avisa a pessoa |
+   | Saída 0, com `delivery_id` que ainda não avisou | Acorda o agente uma vez e guarda o id |
+   | Saída 0, só com ids já avisados | Não faz nada; se um deles seguir aberto depois de 30 minutos, avisa mais uma vez, a última |
+   | Saída 0, lista vazia | Não faz nada |
+   | Outra saída | Não acorda o agente para trabalhar; registra a mensagem e avisa a pessoa uma vez, não a cada consulta |
+
+   O aviso leva só os ids, sem o texto das mensagens: quem lê a caixa é o agente, depois de acordar.
 
 3. Teste o hook desligado, se a plataforma oferecer um ensaio, e só então o ative.
 4. Ao acordar, o agente lê a caixa e encerra cada entrega. Use o texto de [Só consulta (`poll`)](acordar.md#só-consulta-poll), com a pasta e a variável acima.
